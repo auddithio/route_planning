@@ -12,6 +12,7 @@ from simulation import (
 )
 
 from mcts import mcts_select_action
+from forward import forward_search_select_action
 
 np.random.seed(1)
 
@@ -54,6 +55,13 @@ def run_episode(policy="greedy", grid=GRID, total_pop=TOTAL_POP, stops_to_place=
         elif policy == "mcts":
             remaining = stops_to_place - t  # if t is 0-index count
             candidate = mcts_select_action(pop, stops, radius, remaining_steps=remaining)
+            if candidate in stops:
+                # a safety fallback
+                candidate = ((candidate[0]+1) % grid, candidate[1])
+
+        elif policy == "forward":
+            remaining = stops_to_place - t
+            candidate = forward_search_select_action(pop, stops, radius, remaining_steps=remaining)
             if candidate in stops:
                 # a safety fallback
                 candidate = ((candidate[0]+1) % grid, candidate[1])
