@@ -28,8 +28,8 @@ K = 1.0
 # TODO: ask what eval metric to use in project update!
 EVALUATION_EPISODES = 2  
 
-OUT_GIF = "res/bus_stop_sim_mcts.gif"
-OUT_CSV = "res/bus_stop_mcts.csv"
+OUT_GIF = "res/bus_stop_sim_forward.gif"
+OUT_CSV = "res/bus_stop_forward.csv"
 
 
 # TODO: Decide policy to use - Q-learning, SARSA, MCTS
@@ -115,7 +115,7 @@ def summarize_results(results):
 scatter = None 
 
 def main():
-    results = evaluate_policies(["mcts"], episodes=EVALUATION_EPISODES)
+    results = evaluate_policies(["forward"], episodes=EVALUATION_EPISODES)
 
     with open(OUT_CSV, "w+", newline="") as f:
         writer = csv.writer(f)
@@ -126,14 +126,14 @@ def main():
 
     print(f"Saved results summary to {OUT_CSV}")
 
-    single = results["mcts"]["runs"][0]
+    single = results["forward"]["runs"][0]
     pop_hist = single["pop_hist"]
     stops_seq = single["stops"]
     steps = len(stops_seq)
 
     fig, ax = plt.subplots(figsize=(4,4))
     im = ax.imshow(pop_hist[0], origin='lower', interpolation='nearest')
-    title = ax.set_title("Bus stop placement (MCTS) - step 0")
+    title = ax.set_title("Bus stop placement (Forward Search) - step 0")
     ax.set_xticks([])
     ax.set_yticks([])
 
@@ -157,7 +157,7 @@ def main():
             ys = [p[0] for p in current_stops]
             scatter = ax.scatter(xs, ys, s=80, c='yellow', edgecolor='black', linewidths=0.6, marker='s')
 
-        title.set_text(f"MCTS - step {frame}/{steps}")
+        title.set_text(f"Forward Search - step {frame}/{steps}")
         return [im, title]
 
 
