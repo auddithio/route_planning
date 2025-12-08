@@ -3,6 +3,7 @@ import matplotlib.pyplot as plt
 import matplotlib.animation as animation
 import csv
 import time
+import sys
 
 from simulation import (
     initialize_population,
@@ -24,11 +25,6 @@ STOPS_TO_PLACE = 8
 COVER_RADIUS = 3
 H = 1.0
 K = 1.0 
-
-EVALUATION_EPISODES = 20
-
-OUT_GIF = "res/bus_stop_sim_forward.gif"
-OUT_CSV = "res/bus_stop_forward.csv"
 
 
 def run_episode(policy="greedy", grid=GRID, total_pop=TOTAL_POP, stops_to_place=STOPS_TO_PLACE, radius=COVER_RADIUS):
@@ -80,7 +76,7 @@ def run_episode(policy="greedy", grid=GRID, total_pop=TOTAL_POP, stops_to_place=
     }
 
 
-def evaluate_policies(policies=["greedy", "random"], episodes=EVALUATION_EPISODES):
+def evaluate_policies(policies=["random", "greedy", "mcts", "forward"], episodes=1):
     """
     Evaluate multiple policies over fixed episodes.
     """
@@ -119,7 +115,26 @@ def summarize_results(results):
 scatter = None 
 
 def main():
-    results = evaluate_policies(["forward"], episodes=EVALUATION_EPISODES)
+
+    policy_arg_options = ["random", "greedy", "mcts", "forward"]
+    if len(sys.argv) < 3 or not sys.argv[1].isdigit() or sys.argv[2] not in policy_arg_options:
+        print("Usage: python sys/main.py <num_episodes> <policy>")
+        print(f"<policy> options: {policy_arg_options}")
+        return
+
+    EVALUATION_EPISODES = int(sys.argv[1])
+    chosen_policy = sys.argv[2]
+    chosen_policy_title = {
+        "random": "Random",
+        "greedy": "Greedy",
+        "mcts": "MCTS",
+        "forward": "Forward Search",
+    }.get(chosen_policy)
+
+    OUT_GIF = f"res/bus_stop_sim_{chosen_policy}.gif"
+    OUT_CSV = f"res/bus_stop_{chosen_policy}.csv"
+
+    results = evaluate_policies([chosen_policy], episodes=EVALUATION_EPISODES)
 
     with open(OUT_CSV, "w+", newline="") as f:
         writer = csv.writer(f)
@@ -137,14 +152,14 @@ def main():
         print(f"  Total over {EVALUATION_EPISODES} episodes: {total_rt:.2f} s")
         print(f"  Average per episode: {per_ep_rt:.2f} s")
 
-    single = results["forward"]["runs"][0]
+    single = results[chosen_policy]["runs"][0]
     pop_hist = single["pop_hist"]
     stops_seq = single["stops"]
     steps = len(stops_seq)
 
     fig, ax = plt.subplots(figsize=(4,4))
     im = ax.imshow(pop_hist[0], origin='lower', interpolation='nearest')
-    title = ax.set_title("Bus stop placement (Forward Search) - step 0")
+    title = ax.set_title(f"Bus stop placement ({chosen_policy_title}) - step 0")
     ax.set_xticks([])
     ax.set_yticks([])
 
@@ -168,7 +183,7 @@ def main():
             ys = [p[0] for p in current_stops]
             scatter = ax.scatter(xs, ys, s=80, c='yellow', edgecolor='black', linewidths=0.6, marker='s')
 
-        title.set_text(f"Forward Search - step {frame}/{steps}")
+        title.set_text(f"{chosen_policy_title} - step {frame}/{steps}")
         return [im, title]
 
     anim = animation.FuncAnimation(fig, update_frame, frames=steps+1, interval=600, blit=False)
@@ -182,7 +197,7 @@ def main():
         print(f" - {policy}: {cum:.2f}")
 
     print("\nFiles created:")
-    print(" - GIF animation (forward):", OUT_GIF)  
+    print(f" - GIF animation ({chosen_policy_title}):", OUT_GIF)  
     print(" - CSV summary:", OUT_CSV)
 
 if __name__ == "__main__":
